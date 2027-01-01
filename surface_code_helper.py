@@ -89,3 +89,36 @@ def logical_error_rate(circuit: stim.Circuit, n_shots: int) -> float:
     num_errors = np.sum(np.any(predicted_observables != actual_observables, axis=1))
 
     return num_errors / n_shots
+
+def find_crossing(all_curves: list[list[np.float64]], physical_errs: list[float]) -> list[np.float64]:
+    """Find the point where the curves for the two largest distances cross.
+
+    Parameters
+    ----------
+    all_curves: list[list[np.float64]]
+        The data points for the p_L vs p curves, for each time and distance.
+    physical_errs: list[float]
+        The physical error rates at which each p_L was found, in increasing order.
+
+    Returns
+    -------
+    list[np.float64]
+        The threshold for each time value.
+    """
+    
+    thresholds = []
+ 
+    for curves in all_curves:
+        diff = np.log(curves[-1]) - np.log(curves[-2]) # Plotted on a log scale
+
+        for i in range(len(diff) - 1):
+            if diff[i] < 0 and diff[i + 1] >= 0:
+                p_i = physical_errs[i]
+                p_j = physical_errs[i + 1]
+
+                m = (diff[i + 1] - diff[i]) / (p_j - p_i)
+                threshold = p_i - (diff[i] / m)
+                thresholds.append(threshold)
+                break
+
+    return thresholds
